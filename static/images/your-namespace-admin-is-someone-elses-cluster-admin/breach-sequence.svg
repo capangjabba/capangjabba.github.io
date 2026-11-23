@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="bs-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/>
+    </marker>
+    <marker id="bs-blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2563eb"/>
+    </marker>
+    <marker id="bs-grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+    <style>
+      .t { font-size: 18px; font-weight: 600; fill: #111827; }
+      .s { font-size: 14.5px; fill: #4b5563; }
+      .h { font-size: 15px; font-weight: 700; fill: #111827; }
+      .c { font-size: 14px; fill: #1f2937; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .lbl { font-size: 13.5px; font-weight: 600; }
+      .actor { font-size: 13px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+      .c, .actor { paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+      .life { stroke: #cbd5e1; stroke-width: 1.5; stroke-dasharray: 6 5; }
+      .box { fill: #f9fafb; stroke: #9ca3af; stroke-width: 1.5; }
+      .trig { stroke: #dc2626; stroke-width: 2.2; fill: none; }
+      .eff { stroke: #2563eb; stroke-width: 2.2; fill: none; }
+      .watch { stroke: #6b7280; stroke-width: 1.6; fill: none; stroke-dasharray: 6 4; }
+    </style>
+  </defs>
+
+  <rect width="800" height="520" rx="12" fill="#ffffff"/>
+  <rect x="16" y="16" width="768" height="488" rx="10" fill="none" stroke="#d1d5db" stroke-width="1.5"/>
+  <text x="34" y="46" class="t">Who the audit log says did it</text>
+  <text x="34" y="72" class="s">One tenant write, three controller writes. Red is the tenant; blue is the controller.</text>
+
+  <!-- lifelines -->
+  <rect x="34" y="88" width="200" height="40" rx="6" class="box"/>
+  <text x="134" y="114" text-anchor="middle" class="h">tenant-a (its token)</text>
+  <rect x="300" y="88" width="200" height="40" rx="6" class="box"/>
+  <text x="400" y="114" text-anchor="middle" class="h">kube-apiserver</text>
+  <rect x="566" y="88" width="200" height="40" rx="6" class="box"/>
+  <text x="666" y="114" text-anchor="middle" class="h">cert-manager</text>
+
+  <line x1="134" y1="128" x2="134" y2="400" class="life"/>
+  <line x1="400" y1="128" x2="400" y2="400" class="life"/>
+  <line x1="666" y1="128" x2="666" y2="400" class="life"/>
+
+  <!-- 1. tenant creates a Certificate -->
+  <line x1="134" y1="172" x2="392" y2="172" class="trig" marker-end="url(#bs-red)"/>
+  <text x="142" y="150" class="c">create certificates leak-demo</text>
+  <text x="142" y="192" class="actor" fill="#b91c1c">audit user = tenant-a:tenant</text>
+
+  <!-- 2. apiserver tells the controller -->
+  <line x1="404" y1="212" x2="658" y2="212" class="watch" marker-end="url(#bs-grey)"/>
+  <text x="412" y="204" class="s">watch / reconcile</text>
+
+  <!-- 3. controller creates the CR -->
+  <line x1="658" y1="258" x2="412" y2="258" class="eff" marker-end="url(#bs-blue)"/>
+  <text x="412" y="250" class="c">create certificaterequests leak-demo-1</text>
+  <text x="490" y="276" class="actor" fill="#1d4ed8">audit user = cert-manager</text>
+
+  <!-- 4. controller writes the Secret -->
+  <line x1="658" y1="306" x2="412" y2="306" class="eff" marker-end="url(#bs-blue)"/>
+  <text x="412" y="298" class="c">patch secrets leak-demo</text>
+  <text x="490" y="324" class="actor" fill="#1d4ed8">audit user = cert-manager</text>
+
+  <!-- 5. controller cleans up -->
+  <line x1="658" y1="354" x2="412" y2="354" class="eff" marker-end="url(#bs-blue)"/>
+  <text x="412" y="346" class="c">delete secrets leak-demo-p4zjd</text>
+  <text x="490" y="372" class="actor" fill="#1d4ed8">audit user = cert-manager</text>
+
+  <rect x="34" y="404" width="732" height="88" rx="8" fill="#fef2f2" stroke="#dc2626" stroke-width="2"/>
+  <text x="52" y="430" class="s"><tspan font-weight="700" fill="#991b1b">1 line names the tenant. 3 lines name the controller.</tspan></text>
+  <text x="52" y="454" class="s">Nothing in the log says the tenant asked for those three. That is L6: the tenant is on</text>
+  <text x="52" y="476" class="s">the trigger, never on the effect — and the Secret holds exactly what they asked for.</text>
+</svg>
